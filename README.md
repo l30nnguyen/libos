@@ -32,12 +32,32 @@ caller's allocator (`los_alloc_t`) or the platform default.
 | `LOS_PORT` | Backend | Headers |
 |---|---|---|
 | `linux` | pthread, CLOCK_MONOTONIC, /dev/urandom, pipe (glibc, uClibc) | `include`, `port/linux` |
-| `freertos` | FreeRTOS kernel, lwIP (wake channel, `port/lwip` network), `mbedtls_hardware_poll` | `include`, `port/rtos` |
+| `freertos` | FreeRTOS kernel, lwIP (wake channel, `port/lwip` network), the board's hardware RNG via `LOS_RANDOM_FILL` | `include`, `port/rtos` |
 | `none` | headers only: the firmware implements `los.h` | `include`, `port/rtos` |
 
 The FreeRTOS port is tuned with macros (task creation, priority, stack
 limits, critical sections, random source), see the top of
 `port/freertos/los_freertos.c`, put in a header named by `LOS_CONFIG_FILE`.
+
+The FreeRTOS port needs at least `LOS_RANDOM_FILL` in `LOS_CONFIG_FILE`,
+for example with a firmware that provides mbedTLS's hardware entropy hook:
+
+```c
+int mbedtls_hardware_poll(void *data, unsigned char *out, size_t len, size_t *olen);
+static inline int my_random_fill(void *buf, size_t len)
+{
+	unsigned char *p = buf;
+	while (len > 0) {
+		size_t got = 0;
+		if (mbedtls_hardware_poll(NULL, p, len, &got) != 0 || got == 0 || got > len)
+			return -1;
+		p += got;
+		len -= got;
+	}
+	return 0;
+}
+#define LOS_RANDOM_FILL(buf, len)	my_random_fill((buf), (len))
+```
 
 ## Build
 

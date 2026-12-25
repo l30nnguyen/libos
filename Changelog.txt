@@ -1,3 +1,6 @@
+Version 1.1.1
+  - FreeRTOS: the board's random generator is set with LOS_RANDOM_FILL (no longer tied to mbedTLS)
+
 Version 1.1.0
   - New: network layer lnwk.h for Linux and lwIP: name lookup, local addresses, connect with timeout, listen, send/receive with timeouts, keepalive, local IPC
 

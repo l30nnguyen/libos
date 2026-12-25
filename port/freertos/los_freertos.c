@@ -10,7 +10,8 @@
  *                       must exclude all cores on SMP
  *   LOS_ATOMIC_ENTER(f) / LOS_ATOMIC_EXIT(f)     critical section for the
  *                       atomics (f: a uint32_t for saved interrupt flags)
- *   LOS_RANDOM_FILL(buf, len)   0 on success; default mbedtls_hardware_poll
+ *   LOS_RANDOM_FILL(buf, len)   REQUIRED: fill buf with len bytes from the
+ *                       hardware random generator, 0 on success
  *   LOS_RANDOM_ENTROPY_BITS     bits reported for the hardware generator
  *   LOS_TIME_US()       microsecond clock; default from the tick count
  *   LOS_NO_LWIP         build without the lwIP wake channel
@@ -48,19 +49,7 @@
 #define LOS_STACK_MIN		(4 * 1024)
 #endif
 #ifndef LOS_RANDOM_FILL
-int mbedtls_hardware_poll(void *data, unsigned char *output, size_t len, size_t *olen);
-static int _random_fill(unsigned char *p, size_t len)
-{
-	while (len > 0) {
-		size_t got = 0;
-		if (mbedtls_hardware_poll(NULL, p, len, &got) != 0 || got == 0 || got > len)
-			return -1;
-		p += got;
-		len -= got;
-	}
-	return 0;
-}
-#define LOS_RANDOM_FILL(buf, len)	_random_fill((unsigned char *)(buf), (len))
+#error "define LOS_RANDOM_FILL(buf, len) in LOS_CONFIG_FILE: fill buf with len bytes from the hardware random generator, 0 on success (see README)"
 #endif
 #ifndef LOS_RANDOM_ENTROPY_BITS
 #define LOS_RANDOM_ENTROPY_BITS	256u
