@@ -6,10 +6,9 @@
  *                       (e.g. to put task stacks in external RAM)
  *   LOS_FREERTOS_PRIO   priority for LOS_THREAD_PRIO_DEFAULT
  *   LOS_STACK_MIN / LOS_STACK_MAX   task stack clamp in bytes
- *   LOS_CRITICAL_ENTER() / LOS_CRITICAL_EXIT()   guards lazy mutex creation;
- *                       must exclude all cores on SMP
- *   LOS_ATOMIC_ENTER(f) / LOS_ATOMIC_EXIT(f)     critical section for the
- *                       atomics (f: a uint32_t for saved interrupt flags)
+ *   LOS_ATOMIC_ENTER(f) / LOS_ATOMIC_EXIT(f)     short critical section for
+ *                       the atomics and lazy mutex creation; must exclude all
+ *                       cores on SMP (f: a uint32_t for saved interrupt flags)
  *   LOS_RANDOM_FILL(buf, len)   REQUIRED: fill buf with len bytes from the
  *                       hardware random generator, 0 on success
  *   LOS_RANDOM_ENTROPY_BITS     bits reported for the hardware generator
@@ -30,10 +29,6 @@
 
 #ifndef LOS_TASK_CREATE
 #define LOS_TASK_CREATE		xTaskCreate
-#endif
-#ifndef LOS_CRITICAL_ENTER
-#define LOS_CRITICAL_ENTER()	vTaskSuspendAll()
-#define LOS_CRITICAL_EXIT()	(void)xTaskResumeAll()
 #endif
 #ifndef LOS_ATOMIC_ENTER
 #define LOS_ATOMIC_ENTER(f)	do { (void)(f); taskENTER_CRITICAL(); } while (0)
@@ -89,19 +84,20 @@ static SemaphoreHandle_t _mutex_get(los_mutex_t *m)
 {
 	void *h = m->h;
 	void *n;
+	uint32_t f = 0;
 
 	if (h != NULL)
 		return h;
 	n = m->rec ? xSemaphoreCreateRecursiveMutex() : xSemaphoreCreateMutex();
 	if (n == NULL)
 		return NULL;
-	LOS_CRITICAL_ENTER();
+	LOS_ATOMIC_ENTER(f);
 	if (m->h == NULL) {
 		m->h = n;
 		n = NULL;
 	}
 	h = m->h;
-	LOS_CRITICAL_EXIT();
+	LOS_ATOMIC_EXIT(f);
 	if (n != NULL)
 		vSemaphoreDelete(n);	/* another task created it first */
 	return h;
@@ -393,7 +389,7 @@ int los_atomic_cas_int(volatile int *p, int expected, int desired)
 static int _loopback_udp(struct sockaddr_in *a)
 {
 	socklen_t len = sizeof(*a);
-	int fd = lwip_socket(AF_INET, SOCK_DGRAM, 0);
+	int fd = lwip_socket(AF_INET, SOCK_DGRAM, 0), on = 1;
 
 	if (fd < 0)
 		return -1;
@@ -402,7 +398,7 @@ static int _loopback_udp(struct sockaddr_in *a)
 	a->sin_addr.s_addr = PP_HTONL(INADDR_LOOPBACK);
 	if (lwip_bind(fd, (struct sockaddr *)a, sizeof(*a)) != 0 ||
 	    lwip_getsockname(fd, (struct sockaddr *)a, &len) != 0 ||
-	    lwip_fcntl(fd, F_SETFL, lwip_fcntl(fd, F_GETFL, 0) | O_NONBLOCK) != 0) {
+	    lwip_ioctl(fd, FIONBIO, &on) != 0) {	/* not O_NONBLOCK: libc and lwIP may disagree on its value */
 		lwip_close(fd);
 		return -1;
 	}
@@ -432,14 +428,14 @@ int los_wake_signal(int fd)
 
 	if (fd < 0)
 		return 0;
-	return lwip_send(fd, &one, 1, 0) == 1;
+	return lwip_send(fd, &one, 1, MSG_DONTWAIT) == 1;
 }
 
 void los_wake_drain(int fd)
 {
 	unsigned char buf[16];
 
-	while (lwip_recv(fd, buf, sizeof(buf), 0) > 0)
+	while (lwip_recv(fd, buf, sizeof(buf), MSG_DONTWAIT) > 0)
 		;
 }
 

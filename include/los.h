@@ -31,7 +31,7 @@ extern "C" {
  * Check it once at start-up: a program linking two libraries built against
  * different libos versions still gets only one libos. */
 #define LOS_API_VERSION		0x00010001u
-#define LOS_VERSION_STRING	"1.1.1"
+#define LOS_VERSION_STRING	"1.1.2"
 unsigned los_api_version(void);
 static inline int los_api_match(unsigned lib, unsigned hdr)
 {

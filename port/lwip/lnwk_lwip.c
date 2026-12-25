@@ -26,16 +26,20 @@ int lnwk_close(int fd)
 	return lwip_close(fd) == 0 ? LOS_OK : LOS_ERR;
 }
 
+/* FIONBIO, not O_NONBLOCK: libc headers and lwIP may give O_NONBLOCK different
+ * values. The previous state is read by comparing F_GETFL before and after
+ * setting non-blocking. */
 int lnwk_nonblock(int fd, int on)
 {
-	int fl = lwip_fcntl(fd, F_GETFL, 0), nfl;
+	int one = 1, off = 0, before, after;
 
-	if (fl < 0)
+	before = lwip_fcntl(fd, F_GETFL, 0);
+	if (before < 0 || lwip_ioctl(fd, FIONBIO, &one) != 0)
 		return LOS_ERR;
-	nfl = on ? (fl | O_NONBLOCK) : (fl & ~O_NONBLOCK);
-	if (nfl != fl && lwip_fcntl(fd, F_SETFL, nfl) != 0)
+	after = lwip_fcntl(fd, F_GETFL, 0);
+	if (!on && lwip_ioctl(fd, FIONBIO, &off) != 0)
 		return LOS_ERR;
-	return (fl & O_NONBLOCK) ? 1 : 0;
+	return before == after ? 1 : 0;
 }
 
 int lnwk_local_addrs(int family, lnwk_addr_t *out, int max)

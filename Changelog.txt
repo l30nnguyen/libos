@@ -1,3 +1,7 @@
+Version 1.1.2
+  - FreeRTOS/lwIP: fixed a hang of the wake channel and lnwk_nonblock when libc and lwIP define O_NONBLOCK differently
+  - FreeRTOS: lazy mutex creation uses LOS_ATOMIC_ENTER/EXIT (safe on SMP); LOS_CRITICAL_* is gone
+
 Version 1.1.1
   - FreeRTOS: the board's random generator is set with LOS_RANDOM_FILL (no longer tied to mbedTLS)
 
