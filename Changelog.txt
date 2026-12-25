@@ -1,0 +1,3 @@
+Version 1.0.0
+  - First release: threads, mutexes, time, random, wake channel, atomics for Linux and FreeRTOS
+
