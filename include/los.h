@@ -30,8 +30,8 @@ extern "C" {
  * minor at least the header's means compatible (LOS_API_COMPATIBLE()).
  * Check it once at start-up: a program linking two libraries built against
  * different libos versions still gets only one libos. */
-#define LOS_API_VERSION		0x00010000u
-#define LOS_VERSION_STRING	"1.0.0"
+#define LOS_API_VERSION		0x00010001u
+#define LOS_VERSION_STRING	"1.1.0"
 unsigned los_api_version(void);
 static inline int los_api_match(unsigned lib, unsigned hdr)
 {
@@ -46,6 +46,9 @@ static inline int los_api_match(unsigned lib, unsigned hdr)
 #define LOS_EBUSY	(-3)
 #define LOS_ENOMEM	(-4)
 #define LOS_EINVAL	(-5)
+#define LOS_EAGAIN	(-6)	/* temporary failure, try later */
+#define LOS_ENOTFOUND	(-7)
+#define LOS_ECLOSED	(-8)	/* the peer closed the connection */
 
 /* ---- memory for libos objects ----
  * Where a thread object is allocated. NULL means the platform default

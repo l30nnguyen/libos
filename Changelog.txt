@@ -1,3 +1,6 @@
+Version 1.1.0
+  - New: network layer lnwk.h for Linux and lwIP: name lookup, local addresses, connect with timeout, listen, send/receive with timeouts, keepalive, local IPC
+
 Version 1.0.0
   - First release: threads, mutexes, time, random, wake channel, atomics for Linux and FreeRTOS
 
