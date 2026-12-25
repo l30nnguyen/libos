@@ -37,7 +37,8 @@ int lnwk_addr_str(const struct sockaddr *sa, char *ip, size_t iplen, int *port)
 
 int lnwk_route_ip(char *ip, size_t iplen)
 {
-	struct sockaddr_in dst, me;
+	struct sockaddr_in dst;
+	struct sockaddr_storage me;	/* storage, not sockaddr_in: lnwk_addr_str reads by family */
 	socklen_t len = sizeof(me);
 	int fd, ret = LOS_ERR;
 
@@ -49,7 +50,8 @@ int lnwk_route_ip(char *ip, size_t iplen)
 	dst.sin_port = htons(53);
 	dst.sin_addr.s_addr = htonl(0x08080808);	/* any public address: UDP connect sends nothing */
 	if (connect(fd, (struct sockaddr *)&dst, sizeof(dst)) == 0 &&
-	    getsockname(fd, (struct sockaddr *)&me, &len) == 0 && me.sin_addr.s_addr != 0)
+	    getsockname(fd, (struct sockaddr *)&me, &len) == 0 && me.ss_family == AF_INET &&
+	    ((struct sockaddr_in *)&me)->sin_addr.s_addr != 0)
 		ret = lnwk_addr_str((struct sockaddr *)&me, ip, iplen, NULL);
 	lnwk_close(fd);
 	return ret;
