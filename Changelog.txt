@@ -1,3 +1,6 @@
+Version 1.1.5
+  - lwIP: lnwk_sock_error also reports a TCP connection that is already gone (it could say "try again")
+
 Version 1.1.4
   - New lnwk_sock_error: the real reason a socket call failed, also on boards where errno is shared by all tasks
 

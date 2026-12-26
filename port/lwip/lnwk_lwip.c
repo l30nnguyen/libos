@@ -44,12 +44,26 @@ int lnwk_nonblock(int fd, int on)
 
 int lnwk_sock_error(int fd, int passing)
 {
-	int err = 0;
-	socklen_t len = sizeof(err);
+	struct sockaddr_storage peer;
+	socklen_t len = sizeof(int), plen = sizeof(peer);
+	int err = 0, type = 0, lis = 0;
 
-	if (fd >= 0 && getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len) == 0 && err != 0)
+	if (fd < 0 || getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len) != 0)
+		return EBADF;
+	if (err != 0)
 		return err;
-	return passing;
+	len = sizeof(type);
+	if (getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &len) != 0 || type != SOCK_STREAM)
+		return passing;
+	/* lwIP hands a TCP error to the first call that meets it, then forgets
+	 * it: a connection that is gone has no peer any more (nor has a
+	 * listening socket). */
+	if (getpeername(fd, (struct sockaddr *)&peer, &plen) == 0)
+		return passing;
+	len = sizeof(lis);
+	if (getsockopt(fd, SOL_SOCKET, SO_ACCEPTCONN, &lis, &len) == 0 && lis)
+		return passing;
+	return ECONNRESET;
 }
 
 int lnwk_local_addrs(int family, lnwk_addr_t *out, int max)
