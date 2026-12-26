@@ -79,6 +79,7 @@ int los_test_run(void)
 	int fds[2], i;
 
 	s_fail = 0;
+	s_counter = 0;
 	CHECK(LOS_API_COMPATIBLE());
 
 	/* time */

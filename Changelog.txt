@@ -1,3 +1,6 @@
+Version 1.1.6
+  - los_test_run can be called more than once (a second run no longer reports a false failure)
+
 Version 1.1.5
   - lwIP: lnwk_sock_error also reports a TCP connection that is already gone (it could say "try again")
 
