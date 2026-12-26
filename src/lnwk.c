@@ -68,7 +68,7 @@ int lnwk_connect(int fd, const struct sockaddr *sa, socklen_t len, uint32_t time
 	if (was < 0)
 		return LOS_ERR;
 	ret = connect(fd, sa, len);
-	if (ret != 0 && errno == EINPROGRESS) {
+	if (ret != 0 && lnwk_sock_error(fd, EINPROGRESS) == EINPROGRESS) {
 		ret = lnwk_poll_write(fd, timeout_ms > 0x7FFFFFFFu ? -1 : (int)timeout_ms);
 		if (ret == 0) {
 			ret = LOS_ETIMEDOUT;
@@ -200,7 +200,7 @@ int lnwk_send_all(int fd, const void *buf, size_t len, uint32_t timeout_ms)
 {
 	const char *p = buf;
 	size_t off = 0;
-	int tmo = timeout_ms > 0x7FFFFFFFu ? -1 : (int)timeout_ms;
+	int e, tmo = timeout_ms > 0x7FFFFFFFu ? -1 : (int)timeout_ms;
 
 	if (len > 0x7FFFFFFFu)
 		return LOS_EINVAL;
@@ -210,9 +210,10 @@ int lnwk_send_all(int fd, const void *buf, size_t len, uint32_t timeout_ms)
 			off += (size_t)n;
 			continue;
 		}
-		if (n < 0 && errno == EINTR)
+		e = n < 0 ? lnwk_sock_error(fd, EAGAIN) : 0;
+		if (e == EINTR)
 			continue;
-		if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+		if (e == EAGAIN || e == EWOULDBLOCK) {
 			int r = lnwk_poll_write(fd, tmo);
 			if (r == 0)
 				return LOS_ETIMEDOUT;
@@ -220,7 +221,7 @@ int lnwk_send_all(int fd, const void *buf, size_t len, uint32_t timeout_ms)
 				return r;
 			continue;
 		}
-		return (n < 0 && (errno == EPIPE || errno == ECONNRESET)) ? LOS_ECLOSED : LOS_ERR;
+		return (e == EPIPE || e == ECONNRESET) ? LOS_ECLOSED : LOS_ERR;
 	}
 	return (int)len;
 }
@@ -228,7 +229,7 @@ int lnwk_send_all(int fd, const void *buf, size_t len, uint32_t timeout_ms)
 int lnwk_recv(int fd, void *buf, size_t max, int timeout_ms)
 {
 	ssize_t n;
-	int r;
+	int r, e;
 
 	if (max > 0x7FFFFFFFu)
 		max = 0x7FFFFFFFu;
@@ -239,14 +240,15 @@ int lnwk_recv(int fd, void *buf, size_t max, int timeout_ms)
 	}
 	do {
 		n = recv(fd, buf, max, 0);
-	} while (n < 0 && errno == EINTR);
+		e = n < 0 ? lnwk_sock_error(fd, EAGAIN) : 0;
+	} while (e == EINTR);
 	if (n > 0)
 		return (int)n;
 	if (n == 0)
 		return max ? LOS_ECLOSED : 0;
-	if (errno == EAGAIN || errno == EWOULDBLOCK)
+	if (e == EAGAIN || e == EWOULDBLOCK)
 		return 0;
-	return errno == ECONNRESET ? LOS_ECLOSED : LOS_ERR;
+	return e == ECONNRESET ? LOS_ECLOSED : LOS_ERR;
 }
 
 int lnwk_recv_all(int fd, void *buf, size_t len, uint32_t timeout_ms)

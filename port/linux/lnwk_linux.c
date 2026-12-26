@@ -36,6 +36,13 @@ int lnwk_nonblock(int fd, int on)
 	return (fl & O_NONBLOCK) ? 1 : 0;
 }
 
+int lnwk_sock_error(int fd, int passing)
+{
+	(void)fd;
+	(void)passing;
+	return errno;
+}
+
 static int _link_local6(const struct sockaddr_in6 *a)
 {
 	return a->sin6_addr.s6_addr[0] == 0xfe && (a->sin6_addr.s6_addr[1] & 0xc0) == 0x80;

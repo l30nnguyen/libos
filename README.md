@@ -12,7 +12,7 @@ shared by several libraries. Files come later.
 | random | `los_random`, `los_random_entropy_bits` |
 | wake | `los_wake_open/signal/drain/close` (poll()-able) |
 | atomics | `los_atomic_fetch_add_int`, `los_atomic_cas_int` |
-| network (`lnwk.h`) | `lnwk_close`, `lnwk_nonblock`, `lnwk_local_addrs`, `lnwk_resolve`, `lnwk_addr_str`, `lnwk_route_ip` |
+| network (`lnwk.h`) | `lnwk_close`, `lnwk_nonblock`, `lnwk_sock_error`, `lnwk_local_addrs`, `lnwk_resolve`, `lnwk_addr_str`, `lnwk_route_ip` |
 | connect / listen | `lnwk_connect` (timeout), `lnwk_connect_to`, `lnwk_listen` |
 | data | `lnwk_poll_read/write`, `lnwk_send_all`, `lnwk_recv`, `lnwk_recv_all` |
 | options | `lnwk_nodelay`, `lnwk_keepalive`, `lnwk_buffers` |

@@ -29,6 +29,14 @@ int lnwk_close(int fd);
 /* Sets (on != 0) or clears O_NONBLOCK; also FD_CLOEXEC where it exists.
  * Returns the previous state (0 or 1). */
 int lnwk_nonblock(int fd, int on);
+/* Why a socket call on fd just failed: use it instead of errno after a call
+ * returns -1. On lwIP errno can be one variable shared by every task, so
+ * another task may have changed it; the socket's pending error (SO_ERROR)
+ * is asked instead. lwIP records only lasting errors there (reset, refused,
+ * ...); with none recorded the failure was a passing one and `passing` is
+ * returned (EAGAIN after send/recv, EINPROGRESS after connect). Linux:
+ * errno. */
+int lnwk_sock_error(int fd, int passing);
 
 /* ---- addresses ---- */
 

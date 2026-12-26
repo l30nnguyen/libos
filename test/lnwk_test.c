@@ -137,6 +137,8 @@ int lnwk_test_run(void)
 			CHECK(memcmp(big, got, sizeof(big)) == 0);
 			CHECK(lnwk_recv(srv, got, 10, 50) == 0);		/* timeout */
 			CHECK(lnwk_recv_all(srv, got, 10, 50) == LOS_ETIMEDOUT);
+			lnwk_nonblock(srv, 1);
+			CHECK(recv(srv, got, 10, 0) < 0 && lnwk_sock_error(srv, EAGAIN) == EAGAIN);
 			lnwk_close(c);
 			CHECK(lnwk_recv(srv, got, 10, 1000) == LOS_ECLOSED);
 			lnwk_close(srv);

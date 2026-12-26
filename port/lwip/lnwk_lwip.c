@@ -42,6 +42,16 @@ int lnwk_nonblock(int fd, int on)
 	return before == after ? 1 : 0;
 }
 
+int lnwk_sock_error(int fd, int passing)
+{
+	int err = 0;
+	socklen_t len = sizeof(err);
+
+	if (fd >= 0 && getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len) == 0 && err != 0)
+		return err;
+	return passing;
+}
+
 int lnwk_local_addrs(int family, lnwk_addr_t *out, int max)
 {
 	struct netif *nif;
